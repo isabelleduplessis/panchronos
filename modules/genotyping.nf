@@ -16,6 +16,7 @@ process GENOTYPING {
         path refLength
         path rawCoverage
         val dp_threshold
+        val min_site_depth
         path config
 
         output:
@@ -79,9 +80,9 @@ process GENOTYPING {
                 bcftools call --ploidy 1 -m "\${file_name}"_mpileup_file > "\${file_name}"_raw.vcf
 
                 if [[ $force_homozygot -eq 1 ]]; then
-                        bcftools filter -i 'QUAL>$call_qual && ((DP4[2]+DP4[3]==0) || (DP4[0]+DP4[1]==0))' "\${file_name}"_raw.vcf > "\${file_name}".vcf
+                        bcftools filter -i 'QUAL>$call_qual && INFO/DP>=${min_site_depth} && ((DP4[2]+DP4[3]==0) || (DP4[0]+DP4[1]==0))' "\${file_name}"_raw.vcf > "\${file_name}".vcf
                 else
-                        bcftools filter -i 'QUAL>$call_qual' "\${file_name}"_raw.vcf > "\${file_name}".vcf
+                        bcftools filter -i 'QUAL>$call_qual && INFO/DP>=${min_site_depth}' "\${file_name}"_raw.vcf > "\${file_name}".vcf
                 fi
 
 

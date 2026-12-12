@@ -86,6 +86,7 @@ process SYNTHETIC_READS_GENOTYPING {
         val force_homozygot
         val dp_threshold
         val allelic_site
+        val min_site_depth
         path refLength
         path raw_coverage
 
@@ -145,9 +146,9 @@ process SYNTHETIC_READS_GENOTYPING {
 
 
                 if [[ $force_homozygot -eq 1 ]]; then
-                        bcftools filter -i 'QUAL>$call_qual && ((DP4[2]+DP4[3]==0) || (DP4[0]+DP4[1]==0))' "\${name}"_raw.vcf > "\${name}".vcf
+                        bcftools filter -i 'QUAL>$call_qual && INFO/DP>=${min_site_depth} && ((DP4[2]+DP4[3]==0) || (DP4[0]+DP4[1]==0))' "\${name}"_raw.vcf > "\${name}".vcf
                 else
-                        bcftools filter -i 'QUAL>$call_qual' "\${name}"_raw.vcf > "\${name}".vcf
+                        bcftools filter -i 'QUAL>$call_qual && INFO/DP>=${min_site_depth}' "\${name}"_raw.vcf > "\${name}".vcf
                 fi
 
 

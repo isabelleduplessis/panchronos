@@ -107,6 +107,7 @@ def print_help() {
      println "  --bcftools_base_quality               <INT>  minimum base quality after genotyping (Current value: ${params.bcftools_base_quality})"
      println "  --variant_call_quality                <INT>  minimum variant call quality for genotyping (Current value: ${params.variant_call_quality})"
      println "  --force_homozigosity                  <1/0>  exclude any site having both ALT and REF alleles. Set 1 to activate it (Current value: ${params.force_homozygosity})"
+     println "  --min_site_depth                      <INT>  minimum total read depth at a site to retain its call (Current value: ${params.min_site_depth})"
      println "  --filter_gene_alignments_parallel     <INT>  parallel computing thread usage for filter_gene_alignment.nf module [single core] (Current value: ${params.filter_gene_alignments_parallel})"
      println "  --tree_threads                        <INT>  thread usage for IQ-TREE. WARNING: This value will be x4 as there will be 4 phylogenetic runs in parallel. (Current value: ${params.tree_threads})"
      println "  --n_samples_heatmap                   <INT>  maximum number of samples to include per heatmap (Current value: ${params.n_samples_heatmap})"
@@ -200,6 +201,7 @@ println "\033[1;37mForce homozygosity \033[0m: ${params.force_homozygosity}"
 println "\033[1;37mVariant call quality \033[0m: ${params.variant_call_quality}"
 println "\033[1;37mBase quality \033[0m: ${params.bcftools_base_quality}"
 println "\033[1;37mMapping quality \033[0m: ${params.bcftools_map_quality}"
+println "\033[1;37mMinimum site depth \033[0m: ${params.min_site_depth}"
 println "\033[1;37mMax DP mean multiplier \033[0m: ${params.max_dp_mean_multiplier}"
 println "======================="
 println "\033[1;31mProcess: filter_gene_alignments.nf\033[0m"
@@ -280,7 +282,7 @@ workflow {
         GENOTYPING(FORMATTING_PANGENOME.out.indexed_pangenome.map { pangenome_reference, pangenome_dict, pangenome_index -> pangenome_reference},
                     ALIGNMENT_SUMMARY.out.postAlignmentFiles, params.alignment_parallel, tuple(params.bcftools_map_quality , params.bcftools_base_quality, params.variant_call_quality),
                     params.bedtools_slop, params.force_homozygosity, params.min_site_allelic_dominance, EXTEND_SEQUENCES.out.pangenome_length, ALIGNMENT_SUMMARY.out.rawCoverage,
-                    params.max_dp_mean_multiplier, params.config)
+                    params.max_dp_mean_multiplier, params.min_site_depth, params.config)
 
         extractedSequencesFasta = GENOTYPING.out.consensusSequences
 
@@ -300,7 +302,7 @@ workflow {
         SYNTHETIC_READS_GENOTYPING(SYNTHETIC_READS_ALIGNMENT.out.synthetic_bam, params.synthetic_reads_parallel, params.bedtools_slop ,
                                    FORMATTING_PANGENOME.out.indexed_pangenome.map { pangenome_reference, pangenome_dict, pangenome_index -> pangenome_reference},
                                    tuple(params.bcftools_map_quality , params.bcftools_base_quality, params.variant_call_quality), params.force_homozygosity, params.max_dp_mean_multiplier,
-                                   params.min_site_allelic_dominance, EXTEND_SEQUENCES.out.pangenome_length, synthetic_raw_coverage)
+                                   params.min_site_allelic_dominance, params.min_site_depth, EXTEND_SEQUENCES.out.pangenome_length, synthetic_raw_coverage)
 
                                    synthetic_reads_seqs = SYNTHETIC_READS_GENOTYPING.out.synthetic_reads_sequences
 
