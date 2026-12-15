@@ -99,7 +99,10 @@ process HEATMAP {
         #making an empty matrix to avoid sample duplication
         awk 'BEGIN {FS=OFS="\t"} {print \$1}' matrix/matrix.tab > empty_matrix.tab
         paste empty_matrix.tab *_last_column.txt > final_matrix.tab
-        tr '\n' ' ' < names/sample_names > names_heatmap
+
+        # rm _aligned from names
+        sed -i -E '1 s/_aligned(\\t|\$)/\\1/g' final_matrix.tab
+        sed 's/_aligned\$//' names/sample_names | tr '\n' ' ' > names_heatmap
 
         heatmap.py final_matrix.tab names_heatmap $threshold_value $samples_heatmap $plot_heatmap
 

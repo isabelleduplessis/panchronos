@@ -91,6 +91,9 @@ process UPDATE_MATRIX {
                 }
         }' panchronos_normalisation_summary_filtered.tab > gene_completeness_matrix.tab
 
+        # rm _aligned from final matrix
+        sed -i -E '1 s/_aligned(\\t|\$)/\\1/g' gene_completeness_matrix.tab
+
         cp gene_completeness_matrix.tab ${params.output}/MATRIX/
         """
 }
