@@ -7,11 +7,11 @@ process OUTGROUP_CONSENSUS {
 	conda "${projectDir}/envs/consensus.yaml"
 
 	input:
-	path outgroupFastaPostAlignment
+	tuple val(outgroupName), path(outgroupFastaPostAlignment)
 	path panGenomeRef
 
 	output:
-	path 'outgroup_genotyped.fasta', emit: extractedSequencesOutgroupFasta
+	path "${outgroupName}.fasta", emit: extractedSequencesOutgroupFasta
 
 	script:
 	"""
@@ -28,7 +28,7 @@ process OUTGROUP_CONSENSUS {
                 bgzip -i -c "\${basename}".vcf > "\${basename}".vcf.gz
                 bcftools index "\${basename}".vcf.gz
                 bcftools consensus -a - -f $panGenomeRef "\${basename}".vcf.gz > extractedSequences"\${basename}".fq
-                seqtk seq -a extractedSequences"\${basename}".fq > outgroup_genotyped.fasta
+				seqtk seq -a extractedSequences"\${basename}".fq > "${outgroupName}.fasta"
                 rm -f extractedSequences"\${basename}".fq
 
 		mv "\${basename}".vcf.gz ./outgroup.vcf.gz
@@ -37,7 +37,7 @@ process OUTGROUP_CONSENSUS {
   	find ./ -name "*.bam" | parallel -j 1 outgroupConsensus
 
 	cp outgroup.vcf.gz ${params.output}/GENOTYPING
-	cp outgroup_genotyped.fasta ${params.output}/GENOTYPING
+	cp "${outgroupName}.fasta" ${params.output}/GENOTYPING
 	"""
 }
 

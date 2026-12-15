@@ -6,10 +6,10 @@ process OUTGROUP_READS {
 	conda "${projectDir}/envs/art.yaml"
 
 	input:
-	path outgroupFasta
+	tuple val(outgroupName), path(outgroupFasta)
 	
 	output:
-	path 'outgroupReads.fq', emit: outgroupReads
+	tuple val(outgroupName), path('outgroupReads.fq'), emit: outgroupReads
 
 
 	script:

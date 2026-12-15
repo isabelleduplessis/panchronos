@@ -70,7 +70,7 @@ def print_help() {
      println "  --data                               <PATH>  data directory (fastq, fastq.gz)"
      println "  --output                             <PATH>  output directory"
      println "  --tax_id                              <INT>  taxonomical ID value"
-     println "  --outgroup_tax_id                     <INT>  outgroup taxonomical ID value"
+          println "  --outgroup_tax_id OR --outgroup_fasta  <...>  one outgroup source is required"
      println "  --config                        <PATH/FILE>  config file PATH"
 
      println "\n\033[1;33mOPTIONS\033[0m"
@@ -79,6 +79,7 @@ def print_help() {
      println "  --lower_coverage_bound                <INT>  mininum normalised coverage threshold (Current value: ${params.lower_coverage_bound})"
      println "  --parallel_msa                        <INT>  parallel computing value for MSA building (Current value: ${params.parallel_msa})"
      println "  --trusted_data                       <PATH>  user curated input data PATH (*FASTA,*gb)"
+          println "  --outgroup_fasta                     <PATH>  local outgroup genome FASTA (no GenBank needed)"
      println "  --genomes                             <INT>  number of genomes to download (Current value: ${params.genomes})"
      println "  --get_data_parallel                   <INT>  number of samples to be downloaded in parallel. Do not use a value bigger than 3. (Current value: ${params.get_data_parallel})"
      println "  --remove_redundancy_parallel          <INT>  parallel computing value for remove_redundancy.nf module [single core] (Current value: ${params.remove_redundancy_parallel})"
@@ -223,6 +224,13 @@ println "=======================\n"
 
 workflow {
 
+        if (params.outgroup_tax_id && params.outgroup_fasta) {
+                error "Specify only one outgroup source: --outgroup_tax_id or --outgroup_fasta."
+        }
+        if (!params.outgroup_tax_id && !params.outgroup_fasta) {
+                error "An outgroup is required. Specify --outgroup_tax_id or --outgroup_fasta."
+        }
+
         if (!params.trusted_data) {
                 GET_DATA(params.genomes, params.tax_id, params.get_data_parallel, params.seed)
                 fastaFiles = GET_DATA.out.fasta_files
@@ -254,9 +262,16 @@ workflow {
 
         BLAST_DATABASE(EXTEND_SEQUENCES.out.unextended_reference)
 
-        GET_OUTGROUP(params.outgroup_tax_id)
+        if (params.outgroup_fasta) {
+                outgroupFasta = Channel.value(file(params.outgroup_fasta, checkIfExists: true))
+                        .map { fasta -> tuple("outgroup_${fasta.baseName}", fasta) }
+        } else {
+                GET_OUTGROUP(params.outgroup_tax_id)
+                outgroupFasta = GET_OUTGROUP.out.outgroupFasta
+                        .map { fasta -> tuple("outgroup_${fasta.baseName}", fasta) }
+        }
 
-        OUTGROUP_READS(GET_OUTGROUP.out.outgroupFasta)
+        OUTGROUP_READS(outgroupFasta)
 
         OUTGROUP_ALIGNMENT(OUTGROUP_READS.out.outgroupReads, EXTEND_SEQUENCES.out.unextended_reference,
                                 params.outgroup_alignment_threads)

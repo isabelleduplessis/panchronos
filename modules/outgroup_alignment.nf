@@ -6,12 +6,12 @@ process OUTGROUP_ALIGNMENT {
         conda "${projectDir}/envs/alignment.yaml"
 
         input:
-        path outgroupReads
+        tuple val(outgroupName), path(outgroupReads)
         path panGenomeRef
         val threads
 
         output:
-        path 'outgroup_aligned.bam', emit: outgroupFastaPostAlignment
+        tuple val(outgroupName), path('outgroup_aligned.bam'), emit: outgroupFastaPostAlignment
 
         script:
         """

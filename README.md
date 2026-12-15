@@ -88,13 +88,15 @@ The config.tab file must include all four fields described above, even when the 
 
 You can see an example file in the `config/` directory of the repository.
 
-# (3) Required taxonomic IDs
-You need to provide two NCBI taxonomic IDs:
+# (3) Taxonomic IDs and outgroup
+You need to provide the target species NCBI taxonomic ID. For the outgroup, provide either an NCBI taxonomic ID or a genome FASTA:
 
 
 - Target species taxonomic ID — used for pangenome construction. The workflow will automatically download the necessary genomic data based on this ID. You can control how many genomes are downloaded for pangenome construction using the `--genomes` parameter.
 
-- Outgroup taxonomic ID — used only for rooting the phylogenetic tree.
+- Outgroup taxonomic ID — the workflow downloads an outgroup genome using this ID.
+- Outgroup FASTA — alternatively, provide a local genome FASTA using `--outgroup_fasta`.
+
 
 
 If you already have your own curated dataset (FASTA + GenBank files), you can provide its path using `--trusted_data`. If this flag is declared, `panchronos` will not download genomic data and will ignore the value for `--tax_id`. However, you still need to provide the outgroup taxonomic ID.
@@ -111,8 +113,8 @@ The taxonomic ID (TaxID) is displayed on the organism’s page (e.g., _Escherich
 
 
 Important requirements:
-- FASTA and GenBank filenames must match exactly (aside from extensions).
-- Required extensions: `.fasta` and `.gb`
+- For target genomes supplied via `--trusted_data`, FASTA and GenBank filenames must match exactly (aside from extensions).
+- Target dataset extensions: `.fasta` and `.gb`. The outgroup FASTA is a separate input and does not need a gb file.
 
 # (4) Data and output directories
 Before running the workflow, prepare two directories:
