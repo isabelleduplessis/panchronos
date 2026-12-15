@@ -1,7 +1,7 @@
 
 process TREE_ANCIENT {
     conda "${projectDir}/envs/iqtree.yaml"
-    label 'demand_4'
+    label 'demand_5'
        
     input:
     path ancientMSA, stageAs: 'maskedMatrixGenesOnlyAncientMSA.fasta'
@@ -16,7 +16,6 @@ process TREE_ANCIENT {
     script:
     """
     #!/bin/bash
-
     mkdir -p ${params.output}/TREE/
 
 
@@ -37,7 +36,7 @@ process TREE_ANCIENT {
         mv maskedMatrixGenesOnlyAncientMSA.fasta ancient_set.fasta
     fi
 
-    iqtree -s ancient_set.fasta --prefix ancient_set -T $threads -B 1000 -m MFP
+    iqtree -s ancient_set.fasta --prefix ancient_set -T AUTO -B 1000 -m MFP
 
 	cp ancient_set* ${params.output}/TREE/
     """

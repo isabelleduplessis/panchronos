@@ -2,7 +2,7 @@
 
 process TREE_CORE {
     conda "${projectDir}/envs/iqtree.yaml"
-    label 'demand_4'
+    label 'demand_5'
 
     input:
     path ubiquitousMSA, stageAs: 'maskedMatrixGenesUbiquitousMSA.fasta'
@@ -17,7 +17,6 @@ process TREE_CORE {
     script:
     """
     #!/bin/bash
-
 	mkdir -p ${params.output}/TREE/
 
 
@@ -37,7 +36,7 @@ process TREE_CORE {
         mv maskedMatrixGenesUbiquitousMSA.fasta core_genome.fasta
     fi
 
-    iqtree -s core_genome.fasta --prefix core_genome -T $threads -B 1000 -m MFP
+    iqtree -s core_genome.fasta --prefix core_genome -T AUTO -B 1000 -m MFP
 
 	cp core_genome* ${params.output}/TREE/
     """

@@ -1,6 +1,6 @@
 process TREE_ACCESSORY {
     conda "${projectDir}/envs/iqtree.yaml"
-    label 'demand_4'
+    label 'demand_5'
         
     input:
     path noUbiquitousMSA, stageAs: 'maskedMatrixGenesNoUbiquitousMSA.fasta'
@@ -15,7 +15,6 @@ process TREE_ACCESSORY {
     script:
     """
     #!/bin/bash
-
     mkdir -p ${params.output}/TREE/
 
 
@@ -36,7 +35,7 @@ process TREE_ACCESSORY {
     fi
 
 
-    iqtree -s accessory_genome.fasta --prefix accessory_genome -T $threads -B 1000 -m MFP
+    iqtree -s accessory_genome.fasta --prefix accessory_genome -T AUTO -B 1000 -m MFP
 
 	cp accessory_genome* ${params.output}/TREE/
     """

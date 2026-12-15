@@ -2,7 +2,7 @@
 
 process TREE_THRESHOLD {
 	conda "${projectDir}/envs/iqtree.yaml"
-	label 'demand_4'
+	label 'demand_5'
 	
 	input:
 	path genesMSA, stageAs: 'genesAbovePercentMSA.fasta'
@@ -19,7 +19,7 @@ process TREE_THRESHOLD {
 	#!/bin/bash
 
 	mkdir -p ${params.output}/TREE/
-
+	echo "hello"
 
 
 	awk '/^>/ {
@@ -38,7 +38,7 @@ process TREE_THRESHOLD {
                 mv genesAbovePercentMSA.fasta threshold.fasta
         fi
 
-	iqtree -s threshold.fasta --prefix threshold -T $threads -B 1000 -m MFP 
+	iqtree -s threshold.fasta --prefix threshold -T AUTO -B 1000 -m MFP 
 
 	cp threshold* ${params.output}/TREE/
 	"""
