@@ -82,6 +82,7 @@ def print_help() {
      println "  --genomes                             <INT>  number of genomes to download (Current value: ${params.genomes})"
      println "  --get_data_parallel                   <INT>  number of samples to be downloaded in parallel. Do not use a value bigger than 3. (Current value: ${params.get_data_parallel})"
      println "  --remove_redundancy_parallel          <INT>  parallel computing value for remove_redundancy.nf module [single core] (Current value: ${params.remove_redundancy_parallel})"
+        println "  --skip_remove_redundancy            <true/false>  keep all genomes instead of removing 100% identical sequences (Current value: ${params.skip_remove_redundancy})"
      println "  --fastANI_threads                     <INT>  thread usage for fastANI (Current value: ${params.fastANI_threads})"
      println "  --gene_identity_clustering            <INT>  gene clustering threshold for CD-HIT (Current value: ${params.gene_identity_clustering})"
      println "  --cd_hit_threads                      <INT>  thread usage for CD-HIT (Current value: ${params.cd_hit_threads})"
@@ -235,7 +236,7 @@ workflow {
 
         PARSE_GENBANK(gffFiles, fastaFiles)
 
-        REMOVE_REDUNDANCY(PARSE_GENBANK.out.validFiles.map { fasta, gb -> tuple(fasta , gb)}, params.remove_redundancy_parallel, params.fastANI_threads)
+        REMOVE_REDUNDANCY(PARSE_GENBANK.out.validFiles.map { fasta, gb -> tuple(fasta , gb)}, params.remove_redundancy_parallel, params.fastANI_threads, params.skip_remove_redundancy)
 
         GENE_FASTA_DATABASE(REMOVE_REDUNDANCY.out.nonRedundant_files.map { fasta, gb -> gb})
 

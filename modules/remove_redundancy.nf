@@ -12,6 +12,7 @@ process REMOVE_REDUNDANCY {
         tuple path(fasta_files), path(gb_files)
         val threads
         val parallel
+        val skipRedundancyRemoval
 
         output:
         tuple path("cleaned/*fasta"), path("cleaned/*gb"), emit: nonRedundant_files
@@ -40,6 +41,9 @@ process REMOVE_REDUNDANCY {
         export -f sanitising_nucleotides
         find ./ -name '*fasta' | parallel -j $parallel sanitising_nucleotides
 
+        if [ "${skipRedundancyRemoval}" = "true" ]; then
+                echo "Redundancy removal skipped; all sequences retained." > remove_redundancy_summary.txt
+        else
 
         echo -e  "Clustering sequences\n"
 
@@ -123,6 +127,8 @@ process REMOVE_REDUNDANCY {
                         while read -r ID; do
                                 rm "\${ID}" "\${ID%.fasta}.gb"
                         done < redundants.txt
+        fi
+
         fi
 
         mkdir -p cleaned
