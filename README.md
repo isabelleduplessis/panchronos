@@ -173,7 +173,7 @@ As the workflow runs, the `--output` directory will begin to populate with resul
 |**GENE_MSA**| Multiple sequence alignments for each individual gene | `.fasta` |
 |**GENOTYPING**| Variant-calling results, including consensus sequences per sample per gene, and associated VCF files | `.fasta`, `.vcf*` |
 |**MAPDAMAGE**| Output from DNA damage pattern assessment using `mapDamage` | Multiple files |
-|**MATRIX**| Final gene presence/absence matrix | `.tab` |
+|**MATRIX**| Final gene presence/absence matrix and gene lists selected for the core, accessory, threshold, and ancient-set trees | `.tab`, `.txt` |
 |**PANGENOME**| Outputs from pangenome construction and extension. Includes the original Panaroo reference genome, extended/unextended versions, and a BLAST database | `.fasta`, BLAST database |
 |**PLOTS**| Visualizations including presence/absence heatmaps and coverage vs. completeness plots | `.png` |
 |**STATS**| Summary statistics, including gene-level coverage and completeness normalization per sample | `.tab`, `.txt` |

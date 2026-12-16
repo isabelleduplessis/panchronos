@@ -107,6 +107,10 @@ process HEATMAP {
         heatmap.py final_matrix.tab names_heatmap $threshold_value $samples_heatmap $plot_heatmap
 
         cp final_matrix.tab ${params.output}/MATRIX/gene_presence_absence_matrix.tab
+        cp maskedMatrixGenesUbiquitous.txt ${params.output}/MATRIX/core_genes.txt
+        cp maskedMatrixGenesNoUbiquitous.txt ${params.output}/MATRIX/accessory_genes.txt
+        cp genesAbovePercentSeries.txt ${params.output}/MATRIX/threshold_genes.txt
+        cp maskedMatrixGenesOnlyAncient.txt ${params.output}/MATRIX/ancient_genes.txt
 
         if [[ $plot_heatmap == 1 ]]; then
                 cp *png ${params.output}/PLOTS
