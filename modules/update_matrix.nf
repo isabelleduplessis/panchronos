@@ -10,6 +10,7 @@ process UPDATE_MATRIX {
         path pangenomeRtab
         path globalMeanCoverage
         path normalized
+        path rawNormalized
         val gCompleteness
         val lowerBound
         val upperBound
@@ -20,6 +21,7 @@ process UPDATE_MATRIX {
         path '*_final.csv', emit: finalCsv
         path 'sample_names', emit: sampleNames
         path 'INDEX', emit: index
+        path 'gene_completeness_matrix_raw.tab', emit: rawCompletenessMatrix
 
         script:
         """
@@ -94,6 +96,43 @@ process UPDATE_MATRIX {
         # rm _aligned from final matrix
         sed -i -E '1 s/_aligned(\\t|\$)/\\1/g' gene_completeness_matrix.tab
 
+        # Build a separate raw completeness matrix that does not apply completeness or coverage cutoffs.
+        sort -u INDEX > raw_gene_list
+        awk '
+        BEGIN {FS=OFS="\t"}
+                FNR==NR {allowed[\$1]=1; next}
+                FNR==1 && \$1=="sampleID" {next}
+                {
+                        sample_name=\$1
+                        gene_name=\$2
+                        completeness=\$NF
+                        if (sample_name != "sampleID" && (gene_name in allowed) && completeness ~ /^[0-9]+([.][0-9]+)?$/) {
+                                if (!(sample_name in sample)) {
+                                        sample[sample_name]=1
+                                        sample_order[++item_sample]=sample_name
+                                }
+                                gene[gene_name]=1
+                                samples_gene_completeness[sample_name,gene_name]=completeness
+                        }
+                }
+        END {
+                header="Gene"
+                for(i=1;i<=item_sample;i++) header=header OFS sample_order[i]
+                print header
+                for(g in allowed) {
+                        gene_row=""
+                        for(i=1;i<=item_sample;i++) {
+                                s=sample_order[i]
+                                value=((s,g) in samples_gene_completeness ? samples_gene_completeness[s,g] : 0)
+                                gene_row=gene_row OFS value
+                        }
+                        print g gene_row
+                }
+        }' raw_gene_list $rawNormalized > gene_completeness_matrix_raw.tab
+
+        sed -i -E '1 s/_aligned(\\t|\\$)/\\1/g' gene_completeness_matrix_raw.tab
+
         cp gene_completeness_matrix.tab ${params.output}/MATRIX/
+        cp gene_completeness_matrix_raw.tab ${params.output}/MATRIX/
         """
 }
