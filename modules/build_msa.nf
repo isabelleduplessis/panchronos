@@ -130,6 +130,7 @@ process BUILD_MSA {
 
 	# remove alignment suffix from tree tip labels
 	sed -i '/^>/ s/_aligned\$//' genesAbovePercentMSA.fasta maskedMatrixGenesUbiquitousMSA.fasta maskedMatrixGenesOnlyAncientMSA.fasta maskedMatrixGenesNoUbiquitousMSA.fasta
+	find genes/ -type f -name '*.fasta' -exec sed -i '/^>/ s/_aligned\$//' {} +
 
 	cp -r ./genes/*fasta ${params.output}/GENE_MSA
 	cp genesAbovePercentMSA.fasta ${params.output}/TREE/threshold.fasta

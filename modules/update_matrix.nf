@@ -106,7 +106,7 @@ process UPDATE_MATRIX {
                         sample_name=\$1
                         gene_name=\$2
                         completeness=\$NF
-                        if (sample_name != "sampleID" && (gene_name in allowed) && completeness ~ /^[0-9]+([.][0-9]+)?$/) {
+                        if (sample_name != "sampleID" && (gene_name in allowed) && completeness ~ /^[0-9]+([.][0-9]+)?\$/) {
                                 if (!(sample_name in sample)) {
                                         sample[sample_name]=1
                                         sample_order[++item_sample]=sample_name
@@ -130,7 +130,7 @@ process UPDATE_MATRIX {
                 }
         }' raw_gene_list $rawNormalized > gene_completeness_matrix_raw.tab
 
-        sed -i -E '1 s/_aligned(\\t|\\$)/\\1/g' gene_completeness_matrix_raw.tab
+        sed -i -E '1 s/_aligned(\\t|\$)/\\1/g' gene_completeness_matrix_raw.tab
 
         cp gene_completeness_matrix.tab ${params.output}/MATRIX/
         cp gene_completeness_matrix_raw.tab ${params.output}/MATRIX/

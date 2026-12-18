@@ -10,6 +10,7 @@ process ALIGNMENT {
 
         output:
         path '*_aligned.bam', emit: postAlignedBams
+        path '*_samtools_coverage.tsv', emit: queryCoverage
         path '*_final.fastq', emit: postAlignedReads, optional: true
         path 'extended_pangenome_reference.fasta.*' , emit: pan_index
         path 'results*', emit: mapdamage_results, optional: true
@@ -23,7 +24,7 @@ process ALIGNMENT {
 
         bwa index $panRef
 
-        #align() will align the data and perform several post-alignment computations
+        #align()will align the data and perform several post-alignment computations
         align() {
         sample=\$1
 
@@ -121,7 +122,16 @@ process ALIGNMENT {
         ancient_fastq_files=( *_final.fastq )
         mapdamage_results=( results_* )
 
+        shopt -s nullglob
+        aligned_bams=( *_aligned.bam )
+        for bam in "\${aligned_bams[@]}"; do
+                output_file="\${bam%_aligned.bam}_samtools_coverage.tsv"
+                samtools coverage "\${bam}" > "\${output_file}"
+        done
+        shopt -u nullglob
+
         cp *_aligned.bam ${params.output}/ALIGNMENT
+        cp *_samtools_coverage.tsv ${params.output}/ALIGNMENT/
 
         if (( \${#ancient_fastq_files[@]} )); then
                 cp *_final.fastq ${params.output}/ALIGNMENT

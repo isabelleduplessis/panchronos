@@ -167,7 +167,7 @@ As the workflow runs, the `--output` directory will begin to populate with resul
 
 | Folder | Description | Format |
 | :--- | :--- | :---: | 
-|**ALIGNMENT**| Aligned reads against the pangenome reference sequences | `.bam`, `.fastq` |
+|**ALIGNMENT**| Aligned reads against the pangenome reference sequences and combined `samtools coverage` TSV for the final query alignments | `.bam`, `.fastq`, `.tsv` |
 |**DOWNLOADED**| Input genomes used for pangenome construction. If `--trusted_data` is provided, this folder stores the user-supplied curated datasets | `.fasta`, `.gb` |
 |**GENE_DATABASE**| Guide file for `Prokka`, containing clustered genes extracted from `GenBank` files prior to annotation | `.fasta` |
 |**GENE_MSA**| Multiple sequence alignments for each individual gene | `.fasta` |
