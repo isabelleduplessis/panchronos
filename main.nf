@@ -42,6 +42,7 @@ include { FILTER_GENE_ALIGNMENTS } from './modules/filter_gene_alignments.nf'
 include { BUILD_MSA } from './modules/build_msa.nf'
 include { TREE_THRESHOLD } from './modules/tree_threshold.nf'
 include { TREE_CORE } from './modules/tree_core.nf'
+include { TREE_CORE_NO_USER_INPUTS } from './modules/tree_core_no_user_inputs.nf'
 include { TREE_ACCESSORY } from './modules/tree_accessory.nf'
 include { TREE_ANCIENT } from './modules/tree_ancient.nf'
 include { TEST } from './modules/test.nf'
@@ -111,7 +112,7 @@ def print_help() {
      println "  --force_homozigosity                  <1/0>  exclude any site having both ALT and REF alleles. Set 1 to activate it (Current value: ${params.force_homozygosity})"
      println "  --min_site_depth                      <INT>  minimum total read depth at a site to retain its call (Current value: ${params.min_site_depth})"
      println "  --filter_gene_alignments_parallel     <INT>  parallel computing thread usage for filter_gene_alignment.nf module [single core] (Current value: ${params.filter_gene_alignments_parallel})"
-     println "  --tree_threads                        <INT>  thread usage for IQ-TREE. WARNING: This value will be x4 as there will be 4 phylogenetic runs in parallel. (Current value: ${params.tree_threads})"
+        println "  --tree_threads                        <INT>  thread usage for IQ-TREE. Five tree runs are performed; at most four run concurrently because the core runs are sequential. (Current value: ${params.tree_threads})"
      println "  --n_samples_heatmap                   <INT>  maximum number of samples to include per heatmap (Current value: ${params.n_samples_heatmap})"
      println "  --threshold_value_heatmap           <FLOAT>  custom gene set cutoff value. Include a gene if it is present in N percent of samples (Current value: ${params.threshold_value_heatmap})"
      println "  --plot_heatmap                        <1/0>  if set to 1, panchronos will plot heatmap of presence/absence of genes. Set it to 0 to skip it (Current value: ${params.plot_heatmap})"
@@ -360,6 +361,8 @@ workflow {
                 TREE_THRESHOLD(BUILD_MSA.out.genesAbovePercentMSA, params.tree_threads)
 
                 TREE_CORE(BUILD_MSA.out.maskedMatrixGenesUbiquitousMSA, params.tree_threads)
+
+                TREE_CORE_NO_USER_INPUTS(BUILD_MSA.out.maskedMatrixGenesUbiquitousMSA, params.config, params.tree_threads)
 
                 TREE_ACCESSORY(BUILD_MSA.out.maskedMatrixGenesNoUbiquitousMSA, params.tree_threads)
 

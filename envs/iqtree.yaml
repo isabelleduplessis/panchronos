@@ -1,3 +1,4 @@
 name: iqtree
 dependencies:
   - iqtree=3.0.1
+  - seqkit=2.13.0
