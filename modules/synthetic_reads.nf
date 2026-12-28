@@ -294,8 +294,11 @@ process SYNTHETIC_READS_GENOTYPING {
                                         next
                                 } else {
                                         ref_len = gene[current_header]
-                                        while (length(\$0) < ref_len) {
-                                                \$0 = \$0 "n"
+                                        padding_length = ref_len - length(\$0)
+                                        if (padding_length > 0) {
+                                                padding = sprintf("%*s", padding_length, "")
+                                                gsub(/ /, "n", padding)
+                                                \$0 = \$0 padding
                                         }
                                         print
                                 }
@@ -470,9 +473,23 @@ process SYNTHETIC_READS_NORMALIZATION {
         cat *_per_gene_allelic_balance.txt > per_gene_allelic_balance_summary.txt
 
         #global
-        while read -r sample value;do
-                 awk -v s="\$sample" -v v="\$value" '\$1 == s { print \$0, v }' globalMeanCoverage.txt >> panchronos_synthetic_reads_global_statistics.tab
-        done < global_allelic_balance_summary.txt
+        awk '
+        FILENAME == ARGV[1] {
+                sample = \$1
+                count[sample]++
+                global_line[sample SUBSEP count[sample]] = \$0
+                next
+        }
+        {
+                sample = \$1
+                value = ""
+                for (i = 2; i <= NF; i++) {
+                        value = value (i == 2 ? "" : " ") \$i
+                }
+                for (i = 1; i <= count[sample]; i++) {
+                        print global_line[sample SUBSEP i], value
+                }
+        }' globalMeanCoverage.txt global_allelic_balance_summary.txt >> panchronos_synthetic_reads_global_statistics.tab
 
 
         #per gene
@@ -553,15 +570,15 @@ process SYNTHETIC_READS_UPDATE_NORMALIZATION {
 
                 awk '{print \$1"XYZ"\$2, \$3}' "\$name"_completenessSummary > "\$name"_TMP2
 
-                while read -r ID completeness;do
-
-                        if grep -wq "\${ID}" "\$name"_TMP1; then
-                                oldLine=\$(grep -w "\${ID}" "\$name"_TMP1)
-                                specificCompleteness=\$(grep -w "\${ID}" "\$name"_TMP2 | awk '{print \$NF}')
-                                echo -e "\${oldLine}\t\${specificCompleteness}" >> "\$name"_geneNormalizedUpdated.tab
-                        fi
-
-                done < "\$name"_TMP2
+                awk '
+                FNR == NR {
+                        normalized[\$1] = \$0
+                        next
+                }
+                \$1 in normalized {
+                        print normalized[\$1], \$NF
+                }
+                ' "\$name"_TMP1 "\$name"_TMP2 > "\$name"_geneNormalizedUpdated.tab
 
                 sed -i -e 's/XYZ/\t/g' "\$name"_geneNormalizedUpdated.tab
                 sed -i -e 's/ /\t/g' "\$name"_geneNormalizedUpdated.tab
