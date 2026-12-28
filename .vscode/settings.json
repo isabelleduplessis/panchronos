@@ -1,3 +1,4 @@
 {
-  "nextflow.languageVersion": "25.10"
+  "nextflow.languageVersion": "25.10",
+  "python-envs.defaultEnvManager": "ms-python.python:venv"
 }

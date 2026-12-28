@@ -46,6 +46,7 @@ include { TREE_CORE_NO_USER_INPUTS } from './modules/tree_core_no_user_inputs.nf
 include { TREE_ACCESSORY } from './modules/tree_accessory.nf'
 include { TREE_ANCIENT } from './modules/tree_ancient.nf'
 include { MASK_RECOMBINATION } from './modules/mask_recombination.nf'
+include { TANGLEGRAM } from './modules/tanglegram.nf'
 include { TEST } from './modules/test.nf'
 include { SYNTHETIC_READS } from './modules/synthetic_reads.nf'
 include { SYNTHETIC_READS_ALIGNMENT } from './modules/synthetic_reads.nf'
@@ -374,11 +375,15 @@ workflow {
         if (!params.skip_trees) {
                 TREE_THRESHOLD(BUILD_MSA.out.genesAbovePercentMSA, params.tree_threads)
                 TREE_CORE_NO_USER_INPUTS(BUILD_MSA.out.maskedMatrixGenesUbiquitousMSA, params.config, params.tree_threads)
+                TANGLEGRAM(TREE_CORE.out.treefile, TREE_CORE_NO_USER_INPUTS.out.treefile,
+                           'Core genome', 'Core genome no ancient', 'core_vs_no_ancient')
                 TREE_ACCESSORY(BUILD_MSA.out.maskedMatrixGenesNoUbiquitousMSA, params.tree_threads)
                 TREE_ANCIENT(BUILD_MSA.out.maskedMatrixGenesOnlyAncientMSA, params.tree_threads)
         }
 
         if (maskRecombination) {
                 MASK_RECOMBINATION(BUILD_MSA.out.geneMSAs, UPDATE_MATRIX.out.matrix, TREE_CORE.out.treefile)
+                TANGLEGRAM(TREE_CORE.out.treefile, MASK_RECOMBINATION.out.filteredTree,
+                           'Core genome', 'Recombination masked', 'core_vs_recombination')
         }
 }

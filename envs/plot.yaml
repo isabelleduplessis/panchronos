@@ -1,6 +1,7 @@
 name: plot
 dependencies:
 - parallel=20250222
+- biopython=1.85
 - pandas=2.3.2
 - seaborn
 - matplotlib

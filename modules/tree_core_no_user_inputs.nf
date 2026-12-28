@@ -12,7 +12,7 @@ process TREE_CORE_NO_USER_INPUTS {
     path 'core_genome_no_user_inputs.contree', optional: true
     path 'core_genome_no_user_inputs.iqtree', optional: true
     path 'core_genome_no_user_inputs.log', optional: true
-    path 'core_genome_no_user_inputs.treefile', optional: true
+    path 'core_genome_no_user_inputs.treefile', emit: treefile
 
     script:
     """

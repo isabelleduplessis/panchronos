@@ -11,6 +11,7 @@ process MASK_RECOMBINATION {
     path 'core100_gene_files.txt'
     path 'core_genes.xmfa'
     path 'cfml_out.*', emit: recombinationOutputs
+    path 'cfml_tree_for_plot.treefile', emit: filteredTree
 
     script:
     """
@@ -42,6 +43,7 @@ process MASK_RECOMBINATION {
 
     ClonalFrameML core_genome.treefile core_genes.xmfa cfml_out -xmfa_file true -output_filtered true
     iqtree2 -s cfml_out.filtered.fasta -T AUTO -B 1000 -m MFP
+    cp cfml_out.filtered.fasta.treefile cfml_tree_for_plot.treefile
 
     cp core100_gene_files.txt core_genes.xmfa cfml_out.* ${params.output}/RECOMBINATION/
     """
