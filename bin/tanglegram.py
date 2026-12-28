@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create rooted tanglegrams for two phylogenies using only shared taxa."""
+"""Create rooted pairwise or four-tree tanglegram comparisons."""
 
 import argparse
 from pathlib import Path
@@ -38,8 +38,10 @@ def retain_shared_and_root(tree, shared_tips, outgroup_name):
     return tree
 
 
-def draw_tree(ax, tree, side, y_positions, width=0.72):
+def draw_tree(ax, tree, side, y_positions, width=0.72, root_x=None, tip_label_side=None):
     """Draw a rectangular tree, aligning its tips toward the center."""
+    if root_x is None:
+        root_x = 0.05 if side == "left" else 1.95
     depths = {}
 
     def get_depth(clade, depth):
@@ -59,7 +61,7 @@ def draw_tree(ax, tree, side, y_positions, width=0.72):
         if clade.is_terminal():
             depth = max_depth
         fraction = depth / max_depth
-        return 0.05 + fraction * width if side == "left" else 1.95 - fraction * width
+        return root_x + fraction * width if side == "left" else root_x - fraction * width
 
     node_y = {}
 
@@ -95,12 +97,13 @@ def draw_tree(ax, tree, side, y_positions, width=0.72):
                 zorder=2,
             )
 
-    tip_x = 0.05 + width if side == "left" else 1.95 - width
+    tip_x = root_x + width if side == "left" else root_x - width
     for tip in tree.get_terminals():
         y = node_y[tip]
-        if side == "left":
+        label_side = tip_label_side if tip_label_side is not None else ("left" if side == "left" else "right")
+        if label_side == "left":
             ax.text(tip_x - 0.015, y, tip.name, ha="right", va="center", fontsize=8)
-        else:
+        elif label_side == "right":
             ax.text(tip_x + 0.015, y, tip.name, ha="left", va="center", fontsize=8)
     return {tip.name: node_y[tip] for tip in tree.get_terminals()}, tip_x
 
@@ -162,15 +165,101 @@ def make_tanglegram(tree1, tree2, labels, output_prefix, outgroup_name):
     plt.close(fig)
 
 
+def make_four_tree_comparison(tree_paths, labels, output_prefix, outgroup_name):
+    trees = []
+    tip_sets = []
+    for tree_path in tree_paths:
+        tree, tips = read_tree(tree_path)
+        trees.append(tree)
+        tip_sets.append(tips)
+
+    shared = set.intersection(*tip_sets)
+    if outgroup_name not in shared:
+        raise ValueError(
+            f"Outgroup {outgroup_name!r} must be present in all four trees to root the comparison."
+        )
+    if len(shared) < 2:
+        raise ValueError(f"Only {len(shared)} taxa are shared by all four trees; at least two are required.")
+
+    trees = [retain_shared_and_root(tree, shared, outgroup_name) for tree in trees]
+    print(
+        f"Four-tree comparison uses {len(shared)} taxa shared by all trees; "
+        f"omitted taxa per tree: {[len(tips - shared) for tips in tip_sets]}."
+    )
+
+    tree_width = 1.35
+    gap_width = 1.25
+    step = tree_width + gap_width
+    fig_width = 4 * tree_width + 3 * gap_width + 4.5
+    fig_height = max(7.0, 2.2 + 0.27 * len(shared))
+    fig, ax = plt.subplots(figsize=(fig_width, fig_height))
+    tip_positions = []
+    tip_x_positions = []
+
+    for index, (tree, label) in enumerate(zip(trees, labels)):
+        side = "right" if index % 2 == 0 else "left"
+        column_left = index * step
+        root_x = column_left + tree_width if side == "right" else column_left
+        order = [tip.name for tip in tree.get_terminals()]
+        y_positions = {name: position for position, name in enumerate(order)}
+        outer_label_side = "left" if index == 0 else "right" if index == 3 else ""
+        y_by_tip, tip_x = draw_tree(
+            ax,
+            tree,
+            side,
+            y_positions,
+            width=tree_width,
+            root_x=root_x,
+            tip_label_side=outer_label_side,
+        )
+        tip_positions.append(y_by_tip)
+        tip_x_positions.append(tip_x)
+        ax.text(column_left + tree_width / 2, len(shared) + 0.5, label,
+                ha="center", va="bottom", fontsize=11, weight="bold")
+
+    # Link each taxon's position between adjacent trees, in the requested order.
+    for tree_index in range(3):
+        for name in sorted(shared):
+            ax.plot(
+                [tip_x_positions[tree_index], tip_x_positions[tree_index + 1]],
+                [tip_positions[tree_index][name], tip_positions[tree_index + 1][name]],
+                color="#80a8bb",
+                alpha=0.48,
+                linewidth=0.6,
+                zorder=1,
+            )
+
+    ax.set_title(
+        f"Core → Threshold → Ancient only → Accessory · rooted on {outgroup_name} "
+        f"· {len(shared)} taxa shared by all four",
+        fontsize=15,
+        pad=22,
+    )
+    ax.set_xlim(-2.2, 4 * step - gap_width + 2.2)
+    ax.set_ylim(-0.7, len(shared) + 1.1)
+    ax.set_axis_off()
+    fig.tight_layout()
+    output_prefix = Path(output_prefix)
+    fig.savefig(f"{output_prefix}.png", dpi=300, bbox_inches="tight")
+    fig.savefig(f"{output_prefix}.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("tree1", type=Path)
-    parser.add_argument("tree2", type=Path)
-    parser.add_argument("--labels", nargs=2, required=True, metavar=("TREE1", "TREE2"))
+    parser.add_argument("trees", type=Path, nargs="+")
+    parser.add_argument("--labels", nargs="+", required=True)
     parser.add_argument("--outgroup", required=True)
     parser.add_argument("--output-prefix", required=True)
     args = parser.parse_args()
-    make_tanglegram(args.tree1, args.tree2, args.labels, args.output_prefix, args.outgroup)
+    if len(args.trees) != len(args.labels):
+        parser.error("provide exactly one --labels value for each tree")
+    if len(args.trees) == 2:
+        make_tanglegram(args.trees[0], args.trees[1], args.labels, args.output_prefix, args.outgroup)
+    elif len(args.trees) == 4:
+        make_four_tree_comparison(args.trees, args.labels, args.output_prefix, args.outgroup)
+    else:
+        parser.error("provide either two trees for a pairwise comparison or four for the four-tree comparison")
 
 
 if __name__ == "__main__":

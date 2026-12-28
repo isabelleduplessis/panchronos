@@ -10,7 +10,7 @@ process TREE_ACCESSORY {
     path 'maskedMatrixGenesNoUbiquitousMSA.contree', emit: maskedMatrixGenesNoUbiquitousMSAContree , optional: true
     path 'maskedMatrixGenesNoUbiquitousMSA.iqtree', emit: maskedMatrixGenesNoUbiquitousMSAIqtree , optional: true
     path 'maskedMatrixGenesNoUbiquitousMSA.log', emit: maskedMatrixGenesNoUbiquitousMSALog , optional: true
-    path 'maskedMatrixGenesNoUbiquitousMSA.treefile', emit: maskedMatrixGenesNoUbiquitousMSATreefile , optional: true
+    path 'accessory_genome.treefile', emit: accessoryGenomeTreefile
 
     script:
     """

@@ -12,7 +12,7 @@ process TREE_THRESHOLD {
 	path 'genesAbovePercentMSA.contree', emit: genesAbovePercentMSAContree , optional: true
 	path 'genesAbovePercentMSA.iqtree', emit: genesAbovePercentMSAIqtree , optional: true
 	path 'genesAbovePercentMSA.log', emit: genesAbovePercentMSALog , optional: true
-	path 'genesAbovePercentMSA.treefile', emit: genesAbovePercentMSATreefile , optional: true
+	path 'threshold.treefile', emit: thresholdTreefile
 
 	script:
 	"""

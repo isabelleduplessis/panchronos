@@ -11,7 +11,7 @@ process TREE_ANCIENT {
     path 'maskedMatrixGenesOnlyAncientMSA.contree', emit: maskedMatrixGenesOnlyAncientMSAConqtree , optional: true
 	path 'maskedMatrixGenesOnlyAncientMSA.iqtree', emit: maskedMatrixGenesOnlyAncientMSAIqtree , optional: true
 	path 'maskedMatrixGenesOnlyAncientMSA.log', emit: maskedMatrixGenesOnlyAncientMSALog , optional: true
-	path 'maskedMatrixGenesOnlyAncientMSA.treefile', emit: maskedMatrixGenesOnlyAncientMSATreefile , optional: true
+    path 'ancient_set.treefile', emit: ancientSetTreefile
 
     script:
     """
