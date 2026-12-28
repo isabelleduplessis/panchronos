@@ -1,5 +1,6 @@
 process ALIGNMENT {
         conda "${projectDir}/envs/alignment.yaml"
+        label 'demand_5'
 
         input:
         path data

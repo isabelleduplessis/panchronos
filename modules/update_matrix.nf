@@ -96,22 +96,29 @@ process UPDATE_MATRIX {
         # rm _aligned from final matrix
         sed -i -E '1 s/_aligned(\\t|\$)/\\1/g' gene_completeness_matrix.tab
 
-        # Build a separate raw completeness matrix that does not apply completeness or coverage cutoffs.
-        sort -u INDEX > raw_gene_list
+        # Build a separate raw completeness matrix using the same samples and genes as the filtered matrix
         awk '
         BEGIN {FS=OFS="\t"}
-                FNR==NR {allowed[\$1]=1; next}
+                FNR==NR {
+                        if (FNR==1) next
+                        sample_name=\$1
+                        gene_name=\$2
+                        if (!(sample_name in sample)) {
+                                sample[sample_name]=1
+                                sample_order[++item_sample]=sample_name
+                        }
+                        if (!(gene_name in gene)) {
+                                gene[gene_name]=1
+                                gene_order[++item_gene]=gene_name
+                        }
+                        next
+                }
                 FNR==1 && \$1=="sampleID" {next}
                 {
                         sample_name=\$1
                         gene_name=\$2
                         completeness=\$NF
-                        if (sample_name != "sampleID" && (gene_name in allowed) && completeness ~ /^[0-9]+([.][0-9]+)?\$/) {
-                                if (!(sample_name in sample)) {
-                                        sample[sample_name]=1
-                                        sample_order[++item_sample]=sample_name
-                                }
-                                gene[gene_name]=1
+                        if ((sample_name in sample) && (gene_name in gene) && completeness ~ /^[0-9]+([.][0-9]+)?\$/) {
                                 samples_gene_completeness[sample_name,gene_name]=completeness
                         }
                 }
@@ -119,7 +126,8 @@ process UPDATE_MATRIX {
                 header="Gene"
                 for(i=1;i<=item_sample;i++) header=header OFS sample_order[i]
                 print header
-                for(g in allowed) {
+                for(j=1;j<=item_gene;j++) {
+                        g=gene_order[j]
                         gene_row=""
                         for(i=1;i<=item_sample;i++) {
                                 s=sample_order[i]
@@ -128,7 +136,7 @@ process UPDATE_MATRIX {
                         }
                         print g gene_row
                 }
-        }' raw_gene_list $rawNormalized > gene_completeness_matrix_raw.tab
+        }' panchronos_normalisation_summary_filtered.tab \$rawNormalized > gene_completeness_matrix_raw.tab
 
         sed -i -E '1 s/_aligned(\\t|\$)/\\1/g' gene_completeness_matrix_raw.tab
 

@@ -5,6 +5,7 @@
 
 process ANNOTATE {
 	conda "${projectDir}/envs/prokka.yaml"
+	label 'demand_5'
 
 	input:
 	path clusteredSeqsDB

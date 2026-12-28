@@ -4,6 +4,7 @@
 
 process GENOTYPING {
         conda "${projectDir}/envs/consensus.yaml"
+        label 'demand_5'
 
         input:
         path panGenomeRef

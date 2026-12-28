@@ -4,6 +4,7 @@
 
 process OUTGROUP_ALIGNMENT {
         conda "${projectDir}/envs/alignment.yaml"
+        label 'demand_5'
 
         input:
         tuple val(outgroupName), path(outgroupReads)

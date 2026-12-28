@@ -5,6 +5,7 @@
 process GENE_CLUSTERING {
 
 	conda "${projectDir}/envs/cdhit.yaml"
+	label 'demand_5'
 
 	input:
 	path fastaDB

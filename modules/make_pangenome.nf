@@ -4,7 +4,8 @@
  
 process MAKE_PANGENOME {
 	conda "${projectDir}/envs/panaroo.yaml"
-	
+	label 'demand_5'
+
 	input:
 	path prokka_gff
 	val pangenomeMode
