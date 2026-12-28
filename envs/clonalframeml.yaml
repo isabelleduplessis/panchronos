@@ -1,0 +1,4 @@
+name: clonalframeml
+dependencies:
+  - clonalframeml=1.13
+  - iqtree=2.3.6

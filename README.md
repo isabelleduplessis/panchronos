@@ -176,6 +176,7 @@ As the workflow runs, the `--output` directory will begin to populate with resul
 |**MATRIX**| Final gene presence/absence matrix and gene lists selected for the core, accessory, threshold, and ancient-set trees | `.tab`, `.txt` |
 |**PANGENOME**| Outputs from pangenome construction and extension. Includes the original Panaroo reference genome, extended/unextended versions, and a BLAST database | `.fasta`, BLAST database |
 |**PLOTS**| Visualizations including presence/absence heatmaps and coverage vs. completeness plots | `.png` |
+|**RECOMBINATION**| ClonalFrameML outputs and the IQ-TREE tree inferred from the recombination-filtered core alignment; enabled with `--mask_recombination 1` | `.fasta`, `.treefile`, other tool outputs |
 |**STATS**| Summary statistics, including gene-level coverage and completeness normalization per sample | `.tab`, `.txt` |
 |**TREE**| Results from IQ-TREE, including the concatenated MSAs used for reconstruction | `.fasta`, `.treefile`, other outputs from IQ-TREE |
 
@@ -198,6 +199,7 @@ As the workflow runs, the `--output` directory will begin to populate with resul
 - bcftools v1.21
 - MAFFT v7.525
 - IQ-TREE v3.0.1
+- ClonalFrameML v1.13 and IQ-TREE v2.3.6 (optional recombination masking)
 - picard v3.4.0
 - BLAST v2.16.0+
 - gargammel v1.1.4

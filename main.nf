@@ -45,6 +45,7 @@ include { TREE_CORE } from './modules/tree_core.nf'
 include { TREE_CORE_NO_USER_INPUTS } from './modules/tree_core_no_user_inputs.nf'
 include { TREE_ACCESSORY } from './modules/tree_accessory.nf'
 include { TREE_ANCIENT } from './modules/tree_ancient.nf'
+include { MASK_RECOMBINATION } from './modules/mask_recombination.nf'
 include { TEST } from './modules/test.nf'
 include { SYNTHETIC_READS } from './modules/synthetic_reads.nf'
 include { SYNTHETIC_READS_ALIGNMENT } from './modules/synthetic_reads.nf'
@@ -120,6 +121,7 @@ def print_help() {
      println "  --min_site_allelic_dominance    <INT/FLOAT>  minimal dominance (in percentage) for major allele per site. If less than, site is masked (Current value: ${params.min_site_allelic_dominance})"
      println "  --max_dp_mean_multiplier        <INT/FLOAT>  maximal cutoff for per site coverage multiplied by genome-wide depth of coverage (Current value: ${params.max_dp_mean_multiplier})"
      println "  --skip_trees                   <true/false>  if true, pipeline ends before computing phylogenetic trees (Current value: ${params.skip_trees})"
+     println "  --mask_recombination                  <1/0>  run ClonalFrameML and infer a tree from the filtered core alignment (Current value: ${params.mask_recombination})"
      println "  --synthetic_reads_depth               <INT>  mean depth of coverage for synthetic reads FASTQ files (Current value: ${params.synthetic_reads_depth})"
      println "  --synthetic_reads_length              <INT>  synthetic reads length (Current value: ${params.synthetic_reads_length})"
      println "  --synthetic_reads_alignment_threads   <INT>  thread usage for alignment for synthetic_reads.nf module (Current value: ${params.synthetic_reads_alignment_threads})"
@@ -212,6 +214,7 @@ println "\033[1;37mParallel \033[0m: ${params.filter_gene_alignments_parallel}"
 println "======================="
 println "\033[1;31mPhylogeny\033[0m"
 println "\033[1;37m[iq-tree] Threads\033[0m: ${params.tree_threads}"
+println "\033[1;37mMask recombination\033[0m: ${params.mask_recombination}"
 println "======================="
 println "\033[1;31mProcess: synthetic_reads.nf\033[0m"
 println "\033[1;37mMean depth of coverage for synthetic reads \033[0m: ${params.synthetic_reads_depth}"
@@ -230,6 +233,9 @@ workflow {
         }
         if (!params.outgroup_tax_id && !params.outgroup_fasta) {
                 error "An outgroup is required. Specify --outgroup_tax_id or --outgroup_fasta."
+        }
+        if (!(params.mask_recombination.toString() in ['0', '1'])) {
+                error "--mask_recombination must be set to 1 (enabled) or 0 (disabled)."
         }
 
         if (!params.trusted_data) {
@@ -356,16 +362,23 @@ workflow {
         BUILD_MSA(FILTER_GENE_ALIGNMENTS.out.genesAlnSeq, HEATMAP.out.maskedMatrixGenesNoUbiquitous, HEATMAP.out.maskedMatrixGenesOnlyAncient,
                   HEATMAP.out.maskedMatrixGenesUbiquitous, HEATMAP.out.genesAbovePercentSeries, FILTER_GENE_ALIGNMENTS.out.sampleNames, params.parallel_msa)
 
-        if (!params.skip_trees) {
+        maskRecombination = params.mask_recombination.toString() == '1'
+        if (maskRecombination && params.skip_trees) {
+                println "Recombination masking requires the core tree; running TREE_CORE despite --skip_trees."
+        }
 
-                TREE_THRESHOLD(BUILD_MSA.out.genesAbovePercentMSA, params.tree_threads)
-
+        if (!params.skip_trees || maskRecombination) {
                 TREE_CORE(BUILD_MSA.out.maskedMatrixGenesUbiquitousMSA, params.tree_threads)
+        }
 
+        if (!params.skip_trees) {
+                TREE_THRESHOLD(BUILD_MSA.out.genesAbovePercentMSA, params.tree_threads)
                 TREE_CORE_NO_USER_INPUTS(BUILD_MSA.out.maskedMatrixGenesUbiquitousMSA, params.config, params.tree_threads)
-
                 TREE_ACCESSORY(BUILD_MSA.out.maskedMatrixGenesNoUbiquitousMSA, params.tree_threads)
-
                 TREE_ANCIENT(BUILD_MSA.out.maskedMatrixGenesOnlyAncientMSA, params.tree_threads)
+        }
+
+        if (maskRecombination) {
+                MASK_RECOMBINATION(BUILD_MSA.out.geneMSAs, UPDATE_MATRIX.out.matrix, TREE_CORE.out.treefile)
         }
 }

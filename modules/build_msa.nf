@@ -16,6 +16,7 @@ process BUILD_MSA {
 	val parallel
 
 	output:
+	path 'genes', emit: geneMSAs
 	path 'genesAbovePercentMSA.fasta', emit: genesAbovePercentMSA
 	path 'maskedMatrixGenesNoUbiquitousMSA.fasta', emit: maskedMatrixGenesNoUbiquitousMSA
 	path 'maskedMatrixGenesOnlyAncientMSA.fasta', emit: maskedMatrixGenesOnlyAncientMSA

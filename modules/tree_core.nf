@@ -12,7 +12,7 @@ process TREE_CORE {
     path 'core_genome.contree', optional: true
     path 'core_genome.iqtree', optional: true
     path 'core_genome.log', optional: true
-	path 'core_genome.treefile', optional: true
+    path 'core_genome.treefile', emit: treefile
 
     script:
     """
