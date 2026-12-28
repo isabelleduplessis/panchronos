@@ -1,6 +1,7 @@
 name: blast
 dependencies:
  - blast=2.16.0
+ - python=3.12
  - zstd
  - libgcc-ng
  - libstdcxx-ng

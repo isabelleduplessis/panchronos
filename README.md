@@ -175,6 +175,7 @@ As the workflow runs, the `--output` directory will begin to populate with resul
 |**MAPDAMAGE**| Output from DNA damage pattern assessment using `mapDamage` | Multiple files |
 |**MATRIX**| Final gene presence/absence matrix and gene lists selected for the core, accessory, threshold, and ancient-set trees | `.tab`, `.txt` |
 |**PANGENOME**| Outputs from pangenome construction and extension. Includes the original Panaroo reference genome, extended/unextended versions, and a BLAST database | `.fasta`, BLAST database |
+|**PANGENOME_ANNOT**| Updated Panaroo reference, graph, presence/absence matrix, gene alignments and gene-name mapping when `--interest_genes` is provided | `.fasta`, `.gml`, `.Rtab`, `.tsv` |
 |**PLOTS**| Visualizations including presence/absence heatmaps, coverage vs. completeness plots, and tanglegrams | `.png`, `.pdf`|
 |**RECOMBINATION**| ClonalFrameML outputs and the IQ-TREE tree inferred from the recombination-filtered core alignment; enabled with `--mask_recombination 1` | `.fasta`, `.treefile`, other tool outputs |
 |**STATS**| Summary statistics, including gene-level coverage and completeness normalization per sample | `.tab`, `.txt` |

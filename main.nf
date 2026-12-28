@@ -21,6 +21,7 @@ include { GENE_FASTA_DATABASE } from './modules/gene_fasta_database.nf'
 include { GENE_CLUSTERING } from './modules/gene_clustering.nf'
 include { ANNOTATE } from './modules/annotate.nf'
 include { MAKE_PANGENOME } from './modules/make_pangenome.nf'
+include { ANNOTATE_PANGENOME } from './modules/annotate_pangenome.nf'
 include { EXTEND_SEQUENCES } from './modules/extend_sequences.nf'
 include { FORMATTING_PANGENOME } from './modules/formatting_pangenome.nf'
 include { BLAST_DATABASE } from './modules/blast_database.nf'
@@ -98,6 +99,9 @@ def print_help() {
      println "  --panaroo_pangenome_mode           <STRING>  Panaroo pangenone mode [strict,moderate,sensitive] (Current value: ${params.panaroo_pangenome_mode})"
      println "  --panaroo_pangenome_threads           <INT>  thread usage for Panaroo pangenome building (Current value: ${params.panaroo_pangenome_threads})"
      println "  --panaroo_alignment_type           <STRING>  Panaroo gene alignment mode [core,pan] (Current value: ${params.panaroo_alignment_type})"
+        println "  --interest_genes                     <PATH>  optional multi-record protein FASTA for marker-based gene renaming (Current value: ${params.interest_genes})"
+        println "  --interest_gene_min_query_coverage   <FLOAT>  minimum TBLASTN query coverage percent (Current value: ${params.interest_gene_min_query_coverage})"
+        println "  --interest_gene_min_percent_identity <FLOAT>  minimum TBLASTN percent identity (Current value: ${params.interest_gene_min_percent_identity})"
      println "  --outgroup_alignment_threads          <INT>  thread usage for outgroup alignment (Current value: ${params.outgroup_alignment_threads})"
      println "  --alignment_threads                   <INT>  thread usage for alignment (Current value: ${params.alignment_threads})"
      println "  --alignment_parallel                  <INT>  parallel computing value for alignment [multi core] (Current value: ${params.alignment_parallel})"
@@ -185,6 +189,9 @@ println "\033[1;37m[panaroo] Identity threshold\033[0m: ${params.pangenome_ident
 println "\033[1;37m[panaroo] Pangeome mode\033[0m: ${params.panaroo_pangenome_mode}"
 println "\033[1;37m[panaroo] Threads\033[0m: ${params.panaroo_pangenome_threads}"
 println "\033[1;37m[panaroo] Alignment type (core,pan)\033[0m: ${params.panaroo_alignment_type}"
+println "\033[1;37mInterest gene FASTA\033[0m: ${params.interest_genes}"
+println "\033[1;37mInterest gene minimum query coverage\033[0m: ${params.interest_gene_min_query_coverage}%"
+println "\033[1;37mInterest gene minimum percent identity\033[0m: ${params.interest_gene_min_percent_identity}%"
 println "======================="
 println "\033[1;31mProcess: outgroup_alignment.nf\033[0m"
 println "\033[1;37m[bwa/samtools] Threads\033[0m: ${params.outgroup_alignment_threads}"
@@ -265,10 +272,29 @@ workflow {
 
         MAKE_PANGENOME(ANNOTATE.out.prokka_gff, params.panaroo_pangenome_mode, params.pangenome_identity_threshold, params.panaroo_pangenome_threads, params.panaroo_alignment_type)
 
-        EXTEND_SEQUENCES(ANNOTATE.out.prokka_gff, REMOVE_REDUNDANCY.out.nonRedundant_files.map { fasta, gb -> fasta }, MAKE_PANGENOME.out.pangenome_metadata.map { graph, gene_data -> tuple(graph, gene_data)},
-                        params.bedtools_slop, params.extend_sequences_parallel, MAKE_PANGENOME.out.gene_list)
+        pangenomeReference = MAKE_PANGENOME.out.panSequence
+        pangenomeMatrix = MAKE_PANGENOME.out.initialMatrix
+        pangenomeAlignedGenes = MAKE_PANGENOME.out.alignedGenesSeqs
+        pangenomeMetadata = MAKE_PANGENOME.out.pangenome_metadata
+        pangenomeGeneList = MAKE_PANGENOME.out.gene_list
 
-        FORMATTING_PANGENOME(EXTEND_SEQUENCES.out.extended_reference, MAKE_PANGENOME.out.panSequence)
+        if (params.interest_genes) {
+                ANNOTATE_PANGENOME(MAKE_PANGENOME.out.panSequence, MAKE_PANGENOME.out.initialMatrix,
+                                   MAKE_PANGENOME.out.alignedGenesSeqs, MAKE_PANGENOME.out.pangenome_metadata,
+                                   MAKE_PANGENOME.out.gene_list, Channel.value(file(params.interest_genes, checkIfExists: true)),
+                                   Channel.value(file("${projectDir}/bin/annotate_pangenome.py", checkIfExists: true)),
+                                   params.interest_gene_min_query_coverage, params.interest_gene_min_percent_identity)
+                pangenomeReference = ANNOTATE_PANGENOME.out.panSequence
+                pangenomeMatrix = ANNOTATE_PANGENOME.out.initialMatrix
+                pangenomeAlignedGenes = ANNOTATE_PANGENOME.out.alignedGenesSeqs
+                pangenomeMetadata = ANNOTATE_PANGENOME.out.pangenomeMetadata
+                pangenomeGeneList = ANNOTATE_PANGENOME.out.geneList
+        }
+
+        EXTEND_SEQUENCES(ANNOTATE.out.prokka_gff, REMOVE_REDUNDANCY.out.nonRedundant_files.map { fasta, gb -> fasta }, pangenomeMetadata,
+                        params.bedtools_slop, params.extend_sequences_parallel, pangenomeGeneList)
+
+        FORMATTING_PANGENOME(EXTEND_SEQUENCES.out.extended_reference, pangenomeReference)
 
         BLAST_DATABASE(EXTEND_SEQUENCES.out.unextended_reference)
 
@@ -346,7 +372,7 @@ workflow {
 
         mixed_global_mean_coverage = NORMALIZE.out.globalMeanCoverage.mix(SYNTHETIC_READS_NORMALIZATION.out.synthetic_reads_global_mean_coverage).collect()
 
-        UPDATE_MATRIX(MAKE_PANGENOME.out.initialMatrix, mixed_global_mean_coverage, COVERAGE_BOUNDS.out.geneNormalizedUpdatedFiltered,
+        UPDATE_MATRIX(pangenomeMatrix, mixed_global_mean_coverage, COVERAGE_BOUNDS.out.geneNormalizedUpdatedFiltered,
                       mixed_gene_normalized_updated, params.gene_completeness, params.lower_coverage_bound, params.upper_coverage_bound,
                       EXTEND_SEQUENCES.out.final_list_genes)
 
@@ -358,7 +384,7 @@ workflow {
 
         mixed_sequences = extractedSequencesFasta.mix(synthetic_reads_seqs).collect()
 
-        FILTER_GENE_ALIGNMENTS(MAKE_PANGENOME.out.alignedGenesSeqs, mixed_sequences, REMOVE_REDUNDANCY.out.nonRedundant_files.map { fasta, gb -> fasta },
+        FILTER_GENE_ALIGNMENTS(pangenomeAlignedGenes, mixed_sequences, REMOVE_REDUNDANCY.out.nonRedundant_files.map { fasta, gb -> fasta },
                                params.genomes, OUTGROUP_CONSENSUS.out.extractedSequencesOutgroupFasta, HEATMAP.out.blackListed, params.filter_gene_alignments_parallel,
                                EXTEND_SEQUENCES.out.final_list_genes, HEATMAP.out.genesIndex, params.config, mixed_global_mean_coverage)
 
