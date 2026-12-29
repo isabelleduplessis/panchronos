@@ -371,10 +371,9 @@ workflow {
                                    params.normalised_coverage_boundary_plot)
 
         mixed_global_mean_coverage = NORMALIZE.out.globalMeanCoverage.mix(SYNTHETIC_READS_NORMALIZATION.out.synthetic_reads_global_mean_coverage).collect()
-        mixed_raw_completeness = ALIGNMENT_SUMMARY.out.completenessSummary.mix(SYNTHETIC_READS_ALIGNMENT_SUMMARY.out.synthetic_completeness_summary).collect()
 
         UPDATE_MATRIX(pangenomeMatrix, mixed_global_mean_coverage, COVERAGE_BOUNDS.out.geneNormalizedUpdatedFiltered,
-                      mixed_raw_completeness, params.gene_completeness, params.lower_coverage_bound, params.upper_coverage_bound,
+                      mixed_gene_normalized_updated, params.gene_completeness, params.lower_coverage_bound, params.upper_coverage_bound,
                       EXTEND_SEQUENCES.out.final_list_genes)
 
         HEATMAP(UPDATE_MATRIX.out.finalCsv, UPDATE_MATRIX.out.index ,UPDATE_MATRIX.out.matrix, UPDATE_MATRIX.out.sampleNames, params.threshold_value_heatmap, params.n_samples_heatmap,
