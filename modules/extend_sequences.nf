@@ -313,10 +313,11 @@ process EXTEND_SEQUENCES {
 
 
 	#QC for gene list
+	# A repeated ID would append the same reference record more than once.
 	while read -r gene; do
 		grep -A 1 -w "\$gene" pre_extended_pangenome_reference_sequence.fasta >> extended_pangenome_reference_sequence.fasta
 		grep -A 1 -w "\$gene" pre_unextended_pangenome_reference_sequence.fasta >> unextended_pangenome_reference_sequence.fasta
-	done < $gene_list
+	done < <(awk 'NF && !seen[\$0]++' "$gene_list")
 
 
 	#get pangenome length
@@ -340,7 +341,7 @@ process EXTEND_SEQUENCES {
 	done < genes_in_graph.txt
 
 	#final list of genes
-	awk '/^>/ {print \$0}' unextended_pangenome_reference_sequence.fasta | sed -e 's/>//g' | sort > final_list_genes.txt
+	awk '/^>/ {gene=\$0; sub(/^>/, "", gene); if (!seen[gene]++) print gene}' unextended_pangenome_reference_sequence.fasta > final_list_genes.txt
 	
 	#output
 	mv unextended_pangenome_reference_sequence.fasta ./unextended_pangenome_reference.fasta

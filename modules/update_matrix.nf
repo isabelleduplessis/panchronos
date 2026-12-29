@@ -33,12 +33,13 @@ process UPDATE_MATRIX {
         awk 'NR==1{print \$0}' $pangenomeRtab > matrix.tab
 
         #now get only the genes from gene_list
+        # Repeated final-list IDs must not append the same Rtab row repeatedly.
         while read -r gene;do
                 awk -v gene="\$gene" 'BEGIN {FS=OFS="\t"} NR > 1 && \$1 == gene' $pangenomeRtab >> filtered.Rtab
-        done < $gene_list
+        done < <(awk 'NF && !seen[\$0]++' "$gene_list")
 
-        awk 'NR>1 {print \$0}' filtered.Rtab | sort -k 1 -t \$'\t' >> matrix.tab
-        awk 'NR>1 {print \$1}' filtered.Rtab | sort -k 1 -t \$'\t' > INDEX
+        awk '{print \$0}' filtered.Rtab | sort -k 1 -t \$'\t' >> matrix.tab
+        awk '{print \$1}' filtered.Rtab | sort -k 1 -t \$'\t' > INDEX
 
 
         if [[ -f panchronos_synthetic_reads_global_statistics.tab ]]; then
