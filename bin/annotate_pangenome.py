@@ -165,6 +165,22 @@ def assign_names(
     return names, assigned_hits
 
 
+def normalized_aliases(reference_ids: list[str], names: dict[str, str]) -> dict[str, str]:
+    """Map unique Panaroo tilde-to-underscore aliases to their final IDs."""
+    references_by_alias: dict[str, list[str]] = defaultdict(list)
+    for reference_id in reference_ids:
+        references_by_alias[reference_id.replace("~", "_")].append(reference_id)
+    return {
+        alias: names[reference_ids_for_alias[0]]
+        for alias, reference_ids_for_alias in references_by_alias.items()
+        if len(reference_ids_for_alias) == 1
+    }
+
+
+def mapped_name(identifier: str, names: dict[str, str], aliases: dict[str, str]) -> str:
+    return names.get(identifier, aliases.get(identifier, identifier))
+
+
 def rewrite_fasta(source: Path, destination: Path, names: dict[str, str]) -> None:
     temporary = destination.with_name(destination.name + ".tmp")
     with source.open(encoding="utf-8") as input_fasta, temporary.open("w", encoding="utf-8") as output_fasta:
@@ -193,7 +209,9 @@ def rewrite_rtab(source: Path, destination: Path, names: dict[str, str]) -> None
     temporary.replace(destination)
 
 
-def rewrite_graph(source: Path, destination: Path, names: dict[str, str]) -> None:
+def rewrite_graph(
+    source: Path, destination: Path, names: dict[str, str], aliases: dict[str, str]
+) -> None:
     name_line = re.compile(r'^(\s*name\s+")([^"]*)(".*)$')
     temporary = destination.with_name(destination.name + ".tmp")
     with source.open(encoding="utf-8") as input_graph, temporary.open("w", encoding="utf-8") as output_graph:
@@ -201,7 +219,7 @@ def rewrite_graph(source: Path, destination: Path, names: dict[str, str]) -> Non
             match = name_line.match(line.rstrip("\r\n"))
             if match:
                 old_name = match.group(2)
-                line = f"{match.group(1)}{names.get(old_name, old_name)}{match.group(3)}\n"
+                line = f"{match.group(1)}{mapped_name(old_name, names, aliases)}{match.group(3)}\n"
             output_graph.write(line)
     temporary.replace(destination)
 
@@ -243,12 +261,13 @@ def annotate(args: argparse.Namespace) -> None:
     query_ids = ensure_unique_ids(query_records, "interest query")
     hits = blast_hits(args.queries, args.reference, args.min_query_coverage, args.min_identity)
     names, assigned_hits = assign_names(reference_ids, query_ids, hits)
+    aliases = normalized_aliases(reference_ids, names)
 
     output = args.output
     output.mkdir(parents=True, exist_ok=True)
     rewrite_fasta(args.reference, output / args.reference.name, names)
     rewrite_rtab(args.rtab, output / args.rtab.name, names)
-    rewrite_graph(args.graph, output / args.graph.name, names)
+    rewrite_graph(args.graph, output / args.graph.name, names, aliases)
 
     rewritten_gene_list = output / (args.gene_list.name + ".tmp")
     with args.gene_list.open(encoding="utf-8") as source, rewritten_gene_list.open(
@@ -256,7 +275,7 @@ def annotate(args: argparse.Namespace) -> None:
     ) as destination:
         for line in source:
             old_name = line.rstrip("\r\n")
-            destination.write(f"{names.get(old_name, old_name)}\n")
+            destination.write(f"{mapped_name(old_name, names, aliases)}\n")
     rewritten_gene_list.replace(output / args.gene_list.name)
 
     aligned_output = output / "aligned_gene_sequences.renamed"
@@ -269,7 +288,7 @@ def annotate(args: argparse.Namespace) -> None:
             if old_name.endswith(extension):
                 old_name = old_name[: -len(extension)]
                 break
-        new_name = names.get(old_name, old_name) + alignment.name[len(old_name) :]
+        new_name = mapped_name(old_name, names, aliases) + alignment.name[len(old_name) :]
         destination = aligned_output / new_name
         if destination.exists():
             raise ValueError(f"Renamed alignment filename collision: {destination.name}")
