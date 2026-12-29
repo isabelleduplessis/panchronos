@@ -103,13 +103,17 @@ process UPDATE_MATRIX {
         # rm _aligned from final matrix
         sed -i -E '1 s/_aligned(\\t|\$)/\\1/g' gene_completeness_matrix.tab
 
-        # Build a separate raw completeness matrix using the same samples and genes as the filtered matrix
+        # Build the raw completeness matrix directly from all pre-filter records. Deriving its
+        # dimensions from the filtered table can silently turn unmatched raw records into zeroes.
         awk '
         BEGIN {FS=OFS="\t"}
-                FNR==NR {
-                        if (FNR==1) next
+                {
+                        if (\$1 == "sampleID" || NF < 3) next
                         sample_name=\$1
                         gene_name=\$2
+                        completeness=\$NF
+                        sub(/\r$/, "", completeness)
+                        if (sample_name == "" || gene_name == "") next
                         if (!(sample_name in sample)) {
                                 sample[sample_name]=1
                                 sample_order[++item_sample]=sample_name
@@ -118,14 +122,7 @@ process UPDATE_MATRIX {
                                 gene[gene_name]=1
                                 gene_order[++item_gene]=gene_name
                         }
-                        next
-                }
-                FNR==1 && \$1=="sampleID" {next}
-                {
-                        sample_name=\$1
-                        gene_name=\$2
-                        completeness=\$NF
-                        if ((sample_name in sample) && (gene_name in gene) && completeness ~ /^[0-9]+([.][0-9]+)?\$/) {
+                        if (completeness ~ /^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$/) {
                                 samples_gene_completeness[sample_name,gene_name]=completeness
                         }
                 }
@@ -143,7 +140,7 @@ process UPDATE_MATRIX {
                         }
                         print g gene_row
                 }
-        }' panchronos_normalisation_summary_filtered.tab \$rawNormalized > gene_completeness_matrix_raw.tab
+        }' \$rawNormalized > gene_completeness_matrix_raw.tab
 
         sed -i -E '1 s/_aligned(\\t|\$)/\\1/g' gene_completeness_matrix_raw.tab
 

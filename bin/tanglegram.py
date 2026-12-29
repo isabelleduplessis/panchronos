@@ -148,14 +148,6 @@ def make_tanglegram(tree1, tree2, labels, output_prefix, outgroup_name):
             zorder=1,
         )
 
-    ax.text(0.41, len(shared) + 0.15, labels[0], ha="center", va="bottom", fontsize=11, weight="bold")
-    ax.text(1.59, len(shared) + 0.15, labels[1], ha="center", va="bottom", fontsize=11, weight="bold")
-    ax.set_title(
-        f"Tanglegram rooted on {outgroup_name} · {len(shared)} shared taxa "
-        f"· omitted {len(tips1 - shared)} / {len(tips2 - shared)}",
-        fontsize=13,
-        pad=18,
-    )
     ax.set_xlim(-0.65, 2.6)
     ax.set_ylim(-0.7, len(shared) + 0.7)
     ax.set_axis_off()
@@ -214,9 +206,6 @@ def make_four_tree_comparison(tree_paths, labels, output_prefix, outgroup_name):
         )
         tip_positions.append(y_by_tip)
         tip_x_positions.append(tip_x)
-        ax.text(column_left + tree_width / 2, len(shared) + 0.5, label,
-                ha="center", va="bottom", fontsize=11, weight="bold")
-
     # Link each taxon's position between adjacent trees, in the requested order.
     for tree_index in range(3):
         for name in sorted(shared):
@@ -229,12 +218,6 @@ def make_four_tree_comparison(tree_paths, labels, output_prefix, outgroup_name):
                 zorder=1,
             )
 
-    ax.set_title(
-        f"Core → Threshold → Ancient only → Accessory · rooted on {outgroup_name} "
-        f"· {len(shared)} taxa shared by all four",
-        fontsize=15,
-        pad=22,
-    )
     ax.set_xlim(-2.2, 4 * step - gap_width + 2.2)
     ax.set_ylim(-0.7, len(shared) + 1.1)
     ax.set_axis_off()
