@@ -49,6 +49,33 @@ def fasta_id(header: str) -> str:
         raise ValueError("FASTA record has an empty header")
     return fields[0]
 
+def canonical_gene_id(identifier: str) -> str:
+    """Match Panaroo IDs after the workflow's existing ``~`` to ``_`` cleanup."""
+    return identifier.replace("~", "_")
+
+
+def reference_id_aliases(reference_ids: list[str]) -> dict[str, str]:
+    """Map canonicalized graph/list IDs back to reference FASTA IDs."""
+    aliases: dict[str, str] = {}
+    for reference_id in reference_ids:
+        alias = canonical_gene_id(reference_id)
+        previous = aliases.get(alias)
+        if previous is not None and previous != reference_id:
+            raise ValueError(
+                "Panaroo gene identifiers collide after replacing '~' with '_': "
+                f"{previous!r} and {reference_id!r} both become {alias!r}"
+            )
+        aliases[alias] = reference_id
+    return aliases
+
+
+def renamed_gene_id(identifier: str, names: dict[str, str], aliases: dict[str, str]) -> str:
+    """Resolve IDs from the graph, gene list, or Rtab to the renamed reference ID."""
+    reference_id = aliases.get(canonical_gene_id(identifier))
+    if reference_id is not None:
+        return names[reference_id]
+    return canonical_gene_id(identifier)
+
 
 def ensure_unique_ids(records: list[tuple[str, str]], label: str) -> list[str]:
     ids = [fasta_id(header) for header, _ in records]
@@ -134,6 +161,7 @@ def assign_names(
             assigned_hits[hit.subject] = hit
 
     # Preserve preferred marker names and resolve any collision with existing or generated identifiers.
+    preferred = {subject: canonical_gene_id(name) for subject, name in preferred.items()}
     reserved = set(preferred.values())
     used: set[str] = set()
     names: dict[str, str] = {}
@@ -151,12 +179,12 @@ def assign_names(
     for reference_id in reference_ids:
         if reference_id in names:
             continue
-        candidate = reference_id
+        candidate = canonical_gene_id(reference_id)
         if candidate in used or candidate in reserved:
             suffix = 1
-            while f"{reference_id}{suffix}" in used or f"{reference_id}{suffix}" in reserved:
+            while f"{candidate}{suffix}" in used or f"{candidate}{suffix}" in reserved:
                 suffix += 1
-            candidate = f"{reference_id}{suffix}"
+            candidate = f"{candidate}{suffix}"
         names[reference_id] = candidate
         used.add(candidate)
 
@@ -165,7 +193,9 @@ def assign_names(
     return names, assigned_hits
 
 
-def rewrite_fasta(source: Path, destination: Path, names: dict[str, str]) -> None:
+def rewrite_fasta(
+    source: Path, destination: Path, names: dict[str, str], aliases: dict[str, str]
+) -> None:
     temporary = destination.with_name(destination.name + ".tmp")
     with source.open(encoding="utf-8") as input_fasta, temporary.open("w", encoding="utf-8") as output_fasta:
         for line in input_fasta:
@@ -173,13 +203,15 @@ def rewrite_fasta(source: Path, destination: Path, names: dict[str, str]) -> Non
                 header = line[1:].rstrip("\r\n")
                 identifier = fasta_id(header)
                 suffix = header[len(identifier) :]
-                output_fasta.write(f">{names.get(identifier, identifier)}{suffix}\n")
+                output_fasta.write(f">{renamed_gene_id(identifier, names, aliases)}{suffix}\n")
             else:
                 output_fasta.write(line)
     temporary.replace(destination)
 
 
-def rewrite_rtab(source: Path, destination: Path, names: dict[str, str]) -> None:
+def rewrite_rtab(
+    source: Path, destination: Path, names: dict[str, str], aliases: dict[str, str]
+) -> None:
     temporary = destination.with_name(destination.name + ".tmp")
     with source.open(encoding="utf-8", newline="") as input_table, temporary.open(
         "w", encoding="utf-8", newline=""
@@ -188,12 +220,14 @@ def rewrite_rtab(source: Path, destination: Path, names: dict[str, str]) -> None
         writer = csv.writer(output_table, delimiter="\t", lineterminator="\n")
         for row in reader:
             if row:
-                row[0] = names.get(row[0], row[0])
+                row[0] = renamed_gene_id(row[0], names, aliases)
             writer.writerow(row)
     temporary.replace(destination)
 
 
-def rewrite_graph(source: Path, destination: Path, names: dict[str, str]) -> None:
+def rewrite_graph(
+    source: Path, destination: Path, names: dict[str, str], aliases: dict[str, str]
+) -> None:
     name_line = re.compile(r'^(\s*name\s+")([^"]*)(".*)$')
     temporary = destination.with_name(destination.name + ".tmp")
     with source.open(encoding="utf-8") as input_graph, temporary.open("w", encoding="utf-8") as output_graph:
@@ -201,7 +235,7 @@ def rewrite_graph(source: Path, destination: Path, names: dict[str, str]) -> Non
             match = name_line.match(line.rstrip("\r\n"))
             if match:
                 old_name = match.group(2)
-                line = f"{match.group(1)}{names.get(old_name, old_name)}{match.group(3)}\n"
+                line = f"{match.group(1)}{renamed_gene_id(old_name, names, aliases)}{match.group(3)}\n"
             output_graph.write(line)
     temporary.replace(destination)
 
@@ -241,14 +275,15 @@ def annotate(args: argparse.Namespace) -> None:
     query_records = fasta_records(args.queries)
     reference_ids = ensure_unique_ids(reference_records, "Panaroo reference")
     query_ids = ensure_unique_ids(query_records, "interest query")
+    aliases = reference_id_aliases(reference_ids)
     hits = blast_hits(args.queries, args.reference, args.min_query_coverage, args.min_identity)
     names, assigned_hits = assign_names(reference_ids, query_ids, hits)
 
     output = args.output
     output.mkdir(parents=True, exist_ok=True)
-    rewrite_fasta(args.reference, output / args.reference.name, names)
-    rewrite_rtab(args.rtab, output / args.rtab.name, names)
-    rewrite_graph(args.graph, output / args.graph.name, names)
+    rewrite_fasta(args.reference, output / args.reference.name, names, aliases)
+    rewrite_rtab(args.rtab, output / args.rtab.name, names, aliases)
+    rewrite_graph(args.graph, output / args.graph.name, names, aliases)
 
     rewritten_gene_list = output / (args.gene_list.name + ".tmp")
     with args.gene_list.open(encoding="utf-8") as source, rewritten_gene_list.open(
@@ -256,7 +291,7 @@ def annotate(args: argparse.Namespace) -> None:
     ) as destination:
         for line in source:
             old_name = line.rstrip("\r\n")
-            destination.write(f"{names.get(old_name, old_name)}\n")
+            destination.write(f"{renamed_gene_id(old_name, names, aliases)}\n")
     rewritten_gene_list.replace(output / args.gene_list.name)
 
     aligned_output = output / "aligned_gene_sequences.renamed"
@@ -269,7 +304,7 @@ def annotate(args: argparse.Namespace) -> None:
             if old_name.endswith(extension):
                 old_name = old_name[: -len(extension)]
                 break
-        new_name = names.get(old_name, old_name) + alignment.name[len(old_name) :]
+        new_name = renamed_gene_id(old_name, names, aliases) + alignment.name[len(old_name) :]
         destination = aligned_output / new_name
         if destination.exists():
             raise ValueError(f"Renamed alignment filename collision: {destination.name}")

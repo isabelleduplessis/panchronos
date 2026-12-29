@@ -30,11 +30,18 @@ process UPDATE_MATRIX {
         
         mkdir -p ${params.output}/MATRIX
 
-        awk 'NR==1{print \$0}' $pangenomeRtab > matrix.tab
+        awk 'NR==1{print \$0}' "$pangenomeRtab" > matrix.tab
 
         #now get only the genes from gene_list
+        awk 'NR==1{print \$0}' "$pangenomeRtab" > filtered.Rtab
         while read -r gene;do
-                awk -v gene="\$gene" 'BEGIN {FS=OFS="\t"} NR > 1 && \$1 == gene' $pangenomeRtab >> filtered.Rtab
+                [[ -z "\$gene" ]] && continue
+                matched_row=\$(awk -v gene="\$gene" 'BEGIN {FS=OFS="\t"} NR > 1 && \$1 == gene' "$pangenomeRtab")
+                if [[ -z "\$matched_row" ]]; then
+                        echo "Gene from final gene list is missing from the pangenome Rtab: \$gene" >&2
+                        exit 1
+                fi
+                printf '%s\\n' "\$matched_row" >> filtered.Rtab
         done < $gene_list
 
         awk 'NR>1 {print \$0}' filtered.Rtab | sort -k 1 -t \$'\t' >> matrix.tab
