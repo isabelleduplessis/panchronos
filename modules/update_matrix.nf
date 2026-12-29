@@ -101,7 +101,7 @@ process UPDATE_MATRIX {
         BEGIN {FS=OFS="\t"}
         function sample_key(value) {
                 sub(/^postPangenomeAlignment_/, "", value)
-                sub(/_aligned$/, "", value)
+                sub(/_aligned\$/, "", value)
                 return value
         }
         function gene_key(value) {
