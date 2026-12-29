@@ -25,6 +25,19 @@ process EXTEND_SEQUENCES {
 	"""
 	#!/bin/bash
 
+	extract_fasta_record() {
+		local fasta_file=\$1
+		local gene_tag=\$2
+		awk -v gene_tag="\$gene_tag" '
+			/^>/ {
+				header = substr(\$0, 2)
+				sub(/::.*/, "", header)
+				selected = (header == gene_tag)
+			}
+			selected { print }
+		' "\$fasta_file"
+	}
+
 	mkdir -p ${params.output}/PANGENOME
 
 	#fetch data from graph
@@ -159,13 +172,13 @@ process EXTEND_SEQUENCES {
 
 		#get positive lines
 		while read -r gene_tag; do
-			grep -A1 -w "\$gene_tag" "\$name"_extended_sequences.fasta >> "\$name"_tmp_positive.fasta
+			extract_fasta_record "\$name"_extended_sequences.fasta "\$gene_tag" >> "\$name"_tmp_positive.fasta
 		done < "\$name"_positive_strand
 
 		#get negative lines and reverse them
 		while read -r gene_tag; do
     			#get the header+sequence
-    			grep -A1 -w "\$gene_tag" "\$name"_extended_sequences.fasta > "\$name"_tmp_seq.fasta
+			extract_fasta_record "\$name"_extended_sequences.fasta "\$gene_tag" > "\$name"_tmp_seq.fasta
 
  				if [ -s "\${name}_tmp_seq.fasta" ]; then
         			seqtk seq -r "\${name}_tmp_seq.fasta" >> "\${name}_reverse_complement.fasta"
@@ -196,12 +209,12 @@ process EXTEND_SEQUENCES {
 
 
 		while read -r gene_tag; do
-			grep -A1 -w "\$gene_tag" "\$name"_unextended_sequences.fasta >> "\$name"_tmp_positive_unextended.fasta
+			extract_fasta_record "\$name"_unextended_sequences.fasta "\$gene_tag" >> "\$name"_tmp_positive_unextended.fasta
 		done < "\$name"_positive_strand_unextended
 
 		while read -r gene_tag; do
     			#get the header+sequence
-    			grep -A1 -w "\$gene_tag" "\$name"_unextended_sequences.fasta > "\$name"_tmp_seq_unextended.fasta
+			extract_fasta_record "\$name"_unextended_sequences.fasta "\$gene_tag" > "\$name"_tmp_seq_unextended.fasta
 
     			#apply reverse complement
  				if [ -s "\${name}_tmp_seq_unextended.fasta" ]; then
@@ -315,8 +328,8 @@ process EXTEND_SEQUENCES {
 	#QC for gene list
 	# A repeated ID would append the same reference record more than once.
 	while read -r gene; do
-		grep -A 1 -w "\$gene" pre_extended_pangenome_reference_sequence.fasta >> extended_pangenome_reference_sequence.fasta
-		grep -A 1 -w "\$gene" pre_unextended_pangenome_reference_sequence.fasta >> unextended_pangenome_reference_sequence.fasta
+		extract_fasta_record pre_extended_pangenome_reference_sequence.fasta "\$gene" >> extended_pangenome_reference_sequence.fasta
+		extract_fasta_record pre_unextended_pangenome_reference_sequence.fasta "\$gene" >> unextended_pangenome_reference_sequence.fasta
 	done < <(awk 'NF && !seen[\$0]++' "$gene_list")
 
 
